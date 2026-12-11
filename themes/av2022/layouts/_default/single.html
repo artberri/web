@@ -25,6 +25,8 @@
 
         {{- partial "author.html" . -}}
 
+        {{- partial "webmentions.html" . -}}
+
         <div class="previous-next">
             <div class="previous-post">
                 {{ if .Prev }}

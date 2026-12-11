@@ -5,6 +5,7 @@
 @import './main/content.css';
 @import './main/syntax.css';
 @import './main/author.css';
+@import './main/webmentions.css';
 @import './main/share.css';
 @import './main/pagination.css';
 @import './main/documentation.css';

@@ -1,0 +1,85 @@
+{{- /*
+  Webmentions for this page, fetched from webmention.io at build time and
+  rendered as static HTML. A scheduled build in the deploy workflow picks up
+  new ones. Avatars are downloaded and resized here, so visitors' browsers
+  never call a third party and the CSP stays 'self'. If the API fails, the
+  build goes on without mentions.
+*/ -}}
+{{- $url := printf "https://webmention.io/api/mentions.jf2?target=%s&per-page=1000&sort-by=published&sort-dir=up" (.Permalink | urlquery) -}}
+{{- $mentions := slice -}}
+{{- with try (resources.GetRemote $url) -}}
+  {{- with .Err -}}
+    {{- warnf "webmentions: %s" . -}}
+  {{- else with .Value -}}
+    {{- with (.Content | transform.Unmarshal).children -}}
+      {{- $mentions = . -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+
+{{- $reactions := where $mentions "wm-property" "in" (slice "like-of" "repost-of") -}}
+{{- $responses := where $mentions "wm-property" "in" (slice "in-reply-to" "mention-of") -}}
+
+{{- define "partials/webmention-avatar.html" -}}
+  {{- $photo := "" -}}
+  {{- with .photo -}}
+    {{- with try (resources.GetRemote .) -}}
+      {{- with .Value -}}
+        {{- if eq .MediaType.MainType "image" -}}
+          {{- with try (.Fill "96x96 webp") -}}
+            {{- with .Value -}}{{- $photo = .RelPermalink -}}{{- end -}}
+          {{- end -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+  {{- if $photo -}}
+    <img class="avatar" src="{{ $photo }}" width="48" height="48" alt="" loading="lazy">
+  {{- else -}}
+    <span class="avatar" aria-hidden="true">{{ substr (.name | default "?") 0 1 }}</span>
+  {{- end -}}
+{{- end -}}
+
+{{- if $mentions }}
+<section class="webmentions" id="webmentions">
+  <h2 class="title">Webmentions</h2>
+
+  {{- with $reactions }}
+  <p class="reactions-summary">
+    {{- $likes := len (where . "wm-property" "like-of") -}}
+    {{- $reposts := len (where . "wm-property" "repost-of") -}}
+    {{- with $likes }}{{ . }} {{ cond (eq . 1) "like" "likes" }}{{ end -}}
+    {{- if and $likes $reposts }} · {{ end -}}
+    {{- with $reposts }}{{ . }} {{ cond (eq . 1) "repost" "reposts" }}{{ end -}}
+  </p>
+  <ul class="reactions">
+    {{- range first 40 . }}
+    <li><a href="{{ .author.url | default .url }}" title="{{ .author.name }}" rel="nofollow ugc">{{ partial "webmention-avatar.html" .author }}</a></li>
+    {{- end }}
+  </ul>
+  {{- end }}
+
+  {{- with $responses }}
+  <ol class="responses">
+    {{- range . }}
+    {{- $date := .published | default (index . "wm-received") }}
+    <li class="response">
+      {{ partial "webmention-avatar.html" .author }}
+      <div class="body">
+        <p class="meta">
+          <a href="{{ .author.url | default .url }}" rel="nofollow ugc">{{ .author.name | default "Someone" }}</a>
+          {{ cond (eq (index . "wm-property") "in-reply-to") "replied" "mentioned this" }}
+          · <a href="{{ .url }}" rel="nofollow ugc"><time datetime="{{ $date }}">{{ (time $date).Format "January 2, 2006" }}</time></a>
+        </p>
+        {{- with .name }}
+        <p class="text">{{ . | truncate 280 }}</p>
+        {{- else }}
+        {{- with .content.text }}<p class="text">{{ . | truncate 280 }}</p>{{ end }}
+        {{- end }}
+      </div>
+    </li>
+    {{- end }}
+  </ol>
+  {{- end }}
+</section>
+{{- end }}

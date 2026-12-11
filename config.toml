@@ -5,6 +5,11 @@ theme = "av2022"
 copyright = "This work is licensed under a Creative Commons Attribution-ShareAlike 4.0 International License."
 pygmentsUseClasses = true
 
+[caches]
+    [caches.getresource]
+        # Webmentions are fetched at build time; don't reuse them forever.
+        maxAge = "1h"
+
 [pagination]
     pagerSize = 6
 
