@@ -83,6 +83,6 @@ It turned out that React doesn't like unmounting one root while it's still busy 
 
 ## The Bigger Picture
 
-Now I feel that we build more, and faster. But if development isn't the bottleneck anymore, the rest of the company has to adapt too. That deserves its own post.
+Now I feel that we build more, and faster. But if development isn't the bottleneck anymore, the rest of the company has to adapt too. That deserves [its own post](/blog/2026/12/go-home-earlier/).
 
 If you try [the skills](https://github.com/artberri/skills), tell me what you'd change. And yes, I'm probably still a hater. I just review more code than I write now.
