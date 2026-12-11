@@ -5,17 +5,29 @@
   never call a third party and the CSP stays 'self'. If the API fails, the
   build goes on without mentions.
 */ -}}
-{{- $url := printf "https://webmention.io/api/mentions.jf2?target=%s&per-page=1000&sort-by=published&sort-dir=up" (.Permalink | urlquery) -}}
+{{- /* Links may use the domain with or without www (both redirect here), and
+     webmention.io stores each target as written, so ask for both. */ -}}
+{{- $targets := slice .Permalink (replace .Permalink "://www." "://") -}}
 {{- $mentions := slice -}}
-{{- with try (resources.GetRemote $url) -}}
-  {{- with .Err -}}
-    {{- warnf "webmentions: %s" . -}}
-  {{- else with .Value -}}
-    {{- with (.Content | transform.Unmarshal).children -}}
-      {{- $mentions = . -}}
+{{- $seen := dict -}}
+{{- range $targets -}}
+  {{- $url := printf "https://webmention.io/api/mentions.jf2?target=%s&per-page=1000&sort-by=published&sort-dir=up" (. | urlquery) -}}
+  {{- with try (resources.GetRemote $url) -}}
+    {{- with .Err -}}
+      {{- warnf "webmentions: %s" . -}}
+    {{- else with .Value -}}
+      {{- range (.Content | transform.Unmarshal).children -}}
+        {{- $id := string (index . "wm-id") -}}
+        {{- if not (index $seen $id) -}}
+          {{- $seen = merge $seen (dict $id true) -}}
+          {{- $sortKey := .published | default (index . "wm-received") -}}
+          {{- $mentions = $mentions | append (merge . (dict "sort-key" $sortKey)) -}}
+        {{- end -}}
+      {{- end -}}
     {{- end -}}
   {{- end -}}
 {{- end -}}
+{{- $mentions = sort $mentions "sort-key" -}}
 
 {{- $reactions := where $mentions "wm-property" "in" (slice "like-of" "repost-of") -}}
 {{- $responses := where $mentions "wm-property" "in" (slice "in-reply-to" "mention-of") -}}
