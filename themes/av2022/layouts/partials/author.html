@@ -1,11 +1,12 @@
-<div class="author">
+<div class="author p-author h-card">
     <div class="image">
         {{ $img := resources.Get "img/alberto240.png" }}
-        <img width="120" src="{{ $img.RelPermalink }}" alt="Alberto Varela">
+        <img class="u-photo" width="120" src="{{ $img.Permalink }}" alt="Alberto Varela">
     </div>
     <div class="description">
         <p class="about">About the author</p>
-        <p class="title">Alberto Varela</p>
+        <p class="title p-name">Alberto Varela</p>
+        <data class="u-url" value="{{ site.BaseURL }}"></data>
         <p>
             Full stack developer and Free Software lover based in Bilbao. He/Him/Él.
         </p>
